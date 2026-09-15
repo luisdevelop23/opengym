@@ -1,1 +1,57 @@
+name: Build iPhone IPA (unsigned)
 
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Build mobile bundle and sync iOS
+        working-directory: frontend
+        run: |
+          node -e 'const fs=require("fs"); const p=JSON.parse(fs.readFileSync("package.json")); p.scripts["build:ios"]=p.scripts["build:mobile"].replace("cap sync", "cap sync ios"); fs.writeFileSync("package.json", JSON.stringify(p));'
+          npm run build:ios
+      - name: Compile for physical iPhone without signing
+        working-directory: frontend
+        run: |
+          set -euo pipefail
+          xcodebuild -workspace ios/App/App.xcworkspace \
+            -scheme App -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/opengym-build" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" build
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/opengym-build/Build/Products/Release-iphoneos/App.app"
+          test -f "$APP/Info.plist"
+          test -f "$APP/App"
+          mkdir -p "$RUNNER_TEMP/opengym-ipa/Payload"
+          ditto "$APP" "$RUNNER_TEMP/opengym-ipa/Payload/App.app"
+          cd "$RUNNER_TEMP/opengym-ipa"
+          /usr/bin/zip -qry openGym-unsigned.ipa Payload
+          unzip -t openGym-unsigned.ipa
+          shasum -a 256 openGym-unsigned.ipa > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openGym-unsigned-ipa
+          path: |
+            ${{ runner.temp }}/opengym-ipa/openGym-unsigned.ipa
+            ${{ runner.temp }}/opengym-ipa/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
