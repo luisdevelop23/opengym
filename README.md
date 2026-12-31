@@ -27,16 +27,20 @@ No account on someone else's server, no subscription, no ads. Just `docker compo
 
 <br>
 
-> ### 🤖 This is a fork — it adds the AI Coach
+> ### ⌚ This is a fork — it adds your wrist, and the AI Coach
 >
-> A fork of [DuarteSantos8/openGym](https://github.com/DuarteSantos8/openGym) that adds one
-> optional feature: an AI that **designs** your training plan and **revises it from what you
-> actually log**, running on your own server under your own provider account.
+> A fork of [DuarteSantos8/openGym](https://github.com/DuarteSantos8/openGym), by way of
+> [alexpcosta/opengym](https://github.com/alexpcosta/opengym). It adds:
 >
-> Everything else is upstream openGym. With the Coach switched off, this is byte-for-byte the
-> app it forked from.
+> - **Workouts on a Xiaomi Smart Band 11** (Android app): log sets, rest, pause and finish from
+>   your wrist. **→ [How it works and how to set it up](#on-your-wrist-xiaomi-smart-band-11)**
+> - **Pause, undo and "for later"** in every workout, with or without a band.
+> - **The AI Coach**, optional: an AI that **designs** your training plan and **revises it from what
+>   you actually log**, running on your own server under your own provider account.
+>   **→ [What it does and how to use it](docs/AI_COACH.md)**
 >
-> **→ [What it does and how to use it](docs/AI_COACH.md)** ·
+> Everything else is upstream openGym.
+>
 > [Claude setup](Claude-setup-instructions.md) ·
 > [ChatGPT / Codex setup](ChatGPT-setup-instructions.md) ·
 > [design deck (PDF)](openGym_AI_Strategy.pdf)
@@ -77,6 +81,8 @@ as a home-screen app, passkey sign-in, offline support, sync across your phone a
 - 🗓️ **Reschedule any day** — sick, missed a session, or fewer gym days this week? Move a workout to another day without touching your weekly plan
 - ▶️ **Guided workouts** — it knows what day it is and starts today's session; asks your body weight first, pre-fills your weights from last time, rest timer, PR detection, per-exercise weight tracking
 - ☀️ **The screen stays awake while you train** — no unlocking the phone and finding your place again between every set. On for as long as a workout is running, released the moment you finish it, and switchable off in Settings
+- ⌚ **On your wrist** — start a workout in the Android app and it opens on your Xiaomi Smart Band 11: log sets, edit weight and reps, and feel the end of the rest with the phone in your bag ([setup](#on-your-wrist-xiaomi-smart-band-11))
+- ⏸️ **Pause, undo, for later** — a paused workout stops counting, the last set can be undone, and an exercise whose machine is taken comes back once everything else is done
 - 🔗 **Supersets** — build them, and log them back-to-back with a rest only after the pair
 - ⏱️ **Timed exercises** — planks, hangs, wall sits and loaded carries are logged by time, not reps, with a work timer that counts the set itself (separate from the rest timer) and logs the time you actually held. They can carry weight too
 - 📈 **Progression that follows a rule** — pick one per routine, override it per exercise: linear, **Greyskull LP** (AMRAP top set, double jumps, 10 % resets), double progression through a rep range, or adding time. Your weights are already right when the session opens, and every target says *why* it's that number. Missed reps never advance the load, stalls trigger a deload, and bodyweight exercises progress in reps instead
@@ -130,6 +136,43 @@ mobile app is the install-and-done flavor.
 - **iPhone:** Apple doesn't allow installing apps outside the App Store, so there is no iOS
   download. Self-host and add it to your home screen from Safari (it's a full PWA), or build
   the native app onto your own device from Xcode — see **[docs/MOBILE.md](docs/MOBILE.md)**.
+  The *Build iPhone IPA (unsigned)* workflow builds an unsigned IPA on demand.
+
+The APK on that site is upstream's and knows nothing about the band. For the band, build this
+repository's.
+
+## On your wrist (Xiaomi Smart Band 11)
+
+<div align="center">
+<img src="assets/screenshots/band.png" alt="openGym on the band: current set, rest, routine, edit, options and summary" width="860">
+<br><sub>The band's screens, drawn from the mini app's own layout</sub>
+</div>
+
+openGym installs its own mini app on the band. Start a workout on the phone and it opens there;
+from then on you can leave the phone alone.
+
+- **Log a set** with one button, and edit its weight, reps and rest
+- **Rest** with a countdown and a vibration at the end, also with the phone's screen off
+- **Equipment busy?** Leave the exercise for later. Undo, pause, finish and see the summary
+- **Out of range?** The band keeps every tap and hands them over when the phone is back, once each
+
+**Set it up**
+
+1. Build and install the Android app with the mini app inside: see [`wearable/README.md`](wearable/README.md) (in Spanish).
+2. In Mi Fitness, open *Profile → About* and tap the logo until it exports its log. The band only
+   accepts apps from whoever has its key, and that is where the key is.
+3. In openGym, open *Settings → Mi Band → Connect your Mi Band* and choose that file.
+
+openGym takes only the key out of the log, encrypts it with Android's keystore and never sends it
+anywhere. Delete the log afterwards, and don't share it: it has the key in plain text.
+
+**Good to know**
+
+- Android only. Tried on one Smart Band 11, from an Android 16 phone; other models are untested.
+- Keep openGym open on the phone while you train. If it is closed, the band still logs, but it
+  only announces the end of a rest while its own screen is on.
+- The band shows Spanish or English. Workouts start on the phone, not yet on the band.
+- This is not a Xiaomi product and uses no official API. A firmware update could break it.
 
 ## How it works
 
@@ -148,6 +191,7 @@ mobile app is the install-and-done flavor.
 
 - **frontend/** — React + Vite (React Router + Zustand), built to static files **inside Docker**
 - **api/** — Node with no framework, one dependency (`@simplewebauthn/server`), storing everything as plain JSON files under `./data`
+- **wearable/** — the mini app for the band, and how to build it; its Bluetooth side is in `frontend/android`
 - **web/** — a multi-stage image that builds the frontend and serves it with nginx, proxying `/api` to the backend so it's all on **one origin** (passkeys require this)
 
 ## Your data
@@ -188,6 +232,8 @@ Rough, community-driven — ideas and PRs welcome:
 - [x] Estimated 1RM per exercise
 - [ ] Percentage / training-max programming (5/3/1-style) on top of the progression engine
 - [x] AI Coach — plan design and feedback-driven plan reviews, from a CLI agent running on your own server
+- [x] Workouts on a Xiaomi Smart Band 11 — sets, rest, edit, for later, undo, pause and summary
+- [ ] Start today's routine from the band
 - [ ] More starter plans (upper/lower, full-body, 5×5)
 - [x] Importers from FitNotes / Strong / Hevy (including the RPE they record), and body weight from Apple Health
 - [x] Effort per set — RIR or RPE, whichever scale you think in

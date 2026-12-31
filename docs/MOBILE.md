@@ -41,6 +41,11 @@ into both native projects — re-run it after every web-code change before build
 > **Heads-up:** after `build:mobile`, `frontend/dist` contains the *mobile* bundle.
 > Run a plain `npm run build` again before deploying `dist` to a server.
 
+## With the wristband mini app
+
+An APK built as above has no *Mi Band* section in Settings: that needs the mini app inside, signed
+with the same key as the APK. [`wearable/README.md`](../wearable/README.md) has the steps.
+
 ## App icons & splash screens
 
 `frontend/resources/icon.svg` is the 1024×1024 source (the app's dumbbell glyph on the

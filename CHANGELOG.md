@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Pause, undo, and a workout on your wrist
+
+- ⏸️ **Pause a workout**, and it stops counting: the elapsed time and the rest both wait. The rest
+  can also be paused on its own.
+- ⏭️ **Leave an exercise for later** when the machine is taken. It comes back by itself once
+  everything else is done.
+- ↩️ **Undo the last set**, wherever it was.
+- ⌚ **Xiaomi wristbands (Android app).** openGym installs its own mini app on the band, and the
+  workout opens there when you start it on the phone: log sets, edit weight and reps, rest with a
+  vibration at the end, defer, undo, pause and finish. Every set is kept on the band until the
+  phone has it. See `wearable/README.md`.
+
 ### The AI Coach
 
 openGym could always progress a plan. It could never *write* one, and it never looked at the
