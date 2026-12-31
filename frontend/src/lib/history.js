@@ -2,6 +2,8 @@
 import { todayISO, isoOf, weekKey, fmtNum } from './format.js'
 import { isCardio } from './exercises.js'
 
+export { supersetUnits, unitOf } from './session.js'
+
 // How an exercise is logged (issue #16). This used to be derived from the body part alone,
 // which meant a plank or a farmer's carry could only be timed by filing it under cardio.
 // A routine entry can now say so explicitly:
@@ -181,18 +183,8 @@ export function setsDoneActive(A) {
 }
 export const lastBW = S => (S.bodyweight.length ? S.bodyweight[S.bodyweight.length - 1] : null)
 
-// Group consecutive items sharing a superset id (sg) into "units" of indices.
-// items may be routine exercises ({sg}) or active-workout entries ({sg}).
-export function supersetUnits(items) {
-  const units = []
-  items.forEach((e, i) => {
-    const prev = items[i - 1]
-    if (i > 0 && e.sg && prev && prev.sg && e.sg === prev.sg) units[units.length - 1].push(i)
-    else units.push([i])
-  })
-  return units
-}
-export function unitOf(units, idx) { return units.find(u => u.includes(idx)) || [idx] }
+// How long a finished workout lasted, without the time it was paused.
+export const workoutMs = w => Math.max(0, (w.end || w.start) - w.start - (w.pausedMs || 0))
 
 export function streakWeeks(S) {
   if (!S.workouts.length) return 0

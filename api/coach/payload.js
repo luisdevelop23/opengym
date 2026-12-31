@@ -192,7 +192,7 @@ function aggregates(S, workouts) {
     if (bp) hit[bp] = (hit[bp] || 0) + en.sets.filter(s => s.done).length;
   }));
 
-  const durations = workouts.map(w => (w.end && w.start ? Math.round((w.end - w.start) / 60000) : null)).filter(Boolean);
+  const durations = workouts.map(workoutMinutes).filter(Boolean);
   return {
     exercises,
     adherence: { plannedPerWeek: plannedDays, sessionsInWindow: workouts.length, distinctDays: trained.size, dayOverrides: reschedules },
@@ -203,12 +203,17 @@ function aggregates(S, workouts) {
   };
 }
 
+/** Minutes actually trained: the time a session was paused does not count. */
+function workoutMinutes(w) {
+  return w.end && w.start ? Math.round((w.end - w.start - (w.pausedMs || 0)) / 60000) : null;
+}
+
 /** One workout, reduced to what a coach reads. */
 function cleanWorkout(w) {
   return {
     d: w.d,
     name: w.name || null,
-    minutes: w.end && w.start ? Math.round((w.end - w.start) / 60000) : null,
+    minutes: workoutMinutes(w),
     ...(w.rating ? { rating: w.rating } : {}),
     ...(w.note ? { note: String(w.note).slice(0, 300) } : {}),
     prs: (w.prs || []).length,

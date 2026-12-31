@@ -15,6 +15,7 @@ import { coachAvailable, hasConsent } from '../lib/coach.js'
 import { forgetCoach } from '../lib/coach-api.js'
 import Icon from '../components/Icon.jsx'
 import { Section, Row, SelectRow, Switch, Segmented, Button, TextField } from '../components/ui.jsx'
+import BandSettings from '../components/BandSettings.jsx'
 
 export default function Settings() {
   const nav = useNavigate()
@@ -154,6 +155,8 @@ export default function Settings() {
     )}
 
     {(user || MOBILE) && <NotificationsCard S={S} update={update} toast={toast} />}
+
+    <BandSettings />
 
     {/* ---------- appearance ---------- */}
     <Section title={t('Appearance')} footer={DEMO || MOBILE ? undefined : t('synced with your profile')}>
