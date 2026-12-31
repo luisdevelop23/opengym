@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { fmtVol, isoOf, todayISO, MONTHS } from '../lib/format.js'
+import { workoutMs } from '../lib/history.js'
 import { t } from '../lib/i18n.js'
 
 // GitHub-style activity heatmap, shaded by time trained per day.
@@ -11,7 +12,7 @@ export default function Heatmap({ S, onDay }) {
   S.workouts.forEach(w => {
     const a = agg[w.d] = agg[w.d] || { n: 0, vol: 0, min: 0 }
     a.n++; a.vol += w.vol || 0
-    a.min += Math.max(0, Math.round(((w.end || w.start) - w.start) / 60000))
+    a.min += Math.round(workoutMs(w) / 60000)
   })
   const mins = Object.values(agg).map(a => a.min).filter(v => v > 0).sort((a, b) => a - b)
   const q = p => (mins.length ? mins[Math.min(mins.length - 1, Math.floor(p * mins.length))] : 0)

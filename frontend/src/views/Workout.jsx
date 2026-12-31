@@ -4,6 +4,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { exOr } from '../lib/exercises.js'
 import { effectiveRoutine, lastEntryFor, bestWeightFor, buildSets, setsDoneActive, supersetUnits, unitOf, setLabel, modeOf, EFFORT, effortOf, stepEffort, capEffort } from '../lib/history.js'
+import { stamp, logSet, unlogSet, select, defer, nextUnit, undo, canUndo, pause, resume, activeMs, entryDone } from '../lib/session.js'
 import { fmtNum, fmtDate, todayISO, exCount, DAYN } from '../lib/format.js'
 import { beep, vibrate } from '../lib/sound.js'
 import { t } from '../lib/i18n.js'
@@ -44,12 +45,14 @@ function StartChooser() {
 }
 
 /* ---------- elapsed clock (isolated so the workout tree doesn't re-render every second) ---------- */
-function Elapsed({ start }) {
+function Elapsed({ start, pausedAt, pausedMs }) {
   const [t, setT] = useState('0:00')
   useEffect(() => {
-    const tick = () => { const s = Math.floor((Date.now() - start) / 1000); setT(Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')) }
-    tick(); const iv = setInterval(tick, 1000); return () => clearInterval(iv)
-  }, [start])
+    const tick = () => { const s = Math.floor(activeMs({ start, pausedAt, pausedMs }, Date.now()) / 1000); setT(Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')) }
+    tick()
+    if (pausedAt) return
+    const iv = setInterval(tick, 1000); return () => clearInterval(iv)
+  }, [start, pausedAt, pausedMs])
   return <span>{t}</span>
 }
 
@@ -143,7 +146,7 @@ function ActiveWorkout() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
-  const { startRest, stopRest } = useUI()
+  const working = useUI(s => s.work)
   const A = S.active
   const units = supersetUnits(A.entries)
   const cur = Math.min(A.cur, Math.max(0, A.entries.length - 1))
@@ -153,8 +156,10 @@ function ActiveWorkout() {
 
   const total = A.entries.reduce((n, e) => n + e.sets.length, 0)
   const done = setsDoneActive(A)
+  const unitDone = unit.every(i => entryDone(A.entries[i]))
+  const left = A.entries.filter(e => e.later && !entryDone(e)).length
 
-  const mutEntry = (idx, fn) => update(s => { fn(s.active.entries[idx]) }, true)
+  const mutEntry = (idx, fn) => update(s => { fn(s.active.entries[idx]); stamp(s.active) }, true)
   // Clearing an optional field drops the key rather than storing null, so a set only carries
   // what was actually logged — in the session, in history and in a backup.
   const setField = (idx, i, field, v) => mutEntry(idx, e => {
@@ -176,6 +181,7 @@ function ActiveWorkout() {
   // behave exactly as they do for a reps set.
   const startTimed = (idx, i) => {
     const e = A.entries[idx]
+    if (A.pausedAt) update(s => { resume(s.active, Date.now()) })
     useUI.getState().startWork(e.sets[i].sec || 45, exOr(e.id).n, elapsed => {
       mutEntry(idx, en => { en.sets[i].sec = elapsed })
       if (!useStore.getState().S.active.entries[idx].sets[i].done) toggle(idx, i)
@@ -184,30 +190,33 @@ function ActiveWorkout() {
 
   const toggle = (idx, i) => {
     const m = modeAt(idx)
-    const cardioEntry = m === 'cardio'
-    const isLastUnit = unitIdx >= units.length - 1
-    let askTop = false, exJustDone = false, workoutDone = false
-    mutEntry(idx, e => {
-      e.sets[i].done = !e.sets[i].done
-      if (e.sets[i].done) {
-        beep(S.sound, 1040, 0.12); vibrate(30)
-        const isLastExInUnit = idx === unit[unit.length - 1]
-        const unitDone = unit.every(ui => (ui === idx ? e : A.entries[ui]).sets.every(x => x.done))
-        if (isLastExInUnit && !unitDone) startRest(S.restSec)
-        else if (unitDone) stopRest()
-        if (unitDone && isLastUnit) workoutDone = true      // last exercise's last set → done
-        // Only reps training has a "working weight" worth confirming — a bodyweight plank
-        // has nothing to put in that slider.
-        if (e.sets.every(x => x.done)) { exJustDone = true; if (m === 'reps' && !e.asked) { e.asked = true; askTop = true } }
-      }
+    let out = null, askTop = false
+    update(s => {
+      const a = stamp(s.active), e = a.entries[idx], set = e.sets[i]
+      if (set.done) { unlogSet(a, set.k); return }
+      out = logSet(a, set.k, Date.now(), { restSec: a.restSec ?? s.restSec })
+      // Only reps training has a "working weight" worth confirming — a bodyweight plank
+      // has nothing to put in that slider.
+      if (out.exDone && m === 'reps' && !e.asked) { e.asked = true; askTop = true }
     })
+    if (!out) return
+    beep(S.sound, 1040, 0.12); vibrate(30)
     // reps: topWeight first (it chains into the finish/continue prompt on the last unit).
     // cardio/timed or already-confirmed: go straight to the prompt.
     if (askTop) topWeightSheet(idx)
-    else if (workoutDone) workoutCompleteSheet()
-    else if (exJustDone && cardioEntry) useUI.getState().toast(t('Cardio logged'))
-    else if (exJustDone && m === 'time') useUI.getState().toast(t('Hold logged'))
+    else if (out.workoutDone) workoutCompleteSheet()
+    else if (out.exDone && m === 'cardio') useUI.getState().toast(t('Cardio logged'))
+    else if (out.exDone && m === 'time') useUI.getState().toast(t('Hold logged'))
   }
+
+  const goTo = i => update(s => { select(s.active, i) })
+  const later = () => {
+    const name = exOr(A.entries[cur].id).n
+    update(s => { defer(s.active, cur) })
+    useUI.getState().toast(t('{0}: left for later', name))
+  }
+  const undoLast = () => { update(s => { undo(s.active) }); useUI.getState().toast(t('Last set undone')) }
+  const togglePause = () => update(s => { resume(s.active, Date.now()) || pause(s.active, Date.now()) })
 
   // Live-presence heartbeat so the admin dashboard can show who's training now. Signed-in only —
   // guests have no server session. Reads fresh state each tick so progress stays current.
@@ -238,14 +247,21 @@ function ActiveWorkout() {
 
   return <div className="narrow">
     <div className="hdr">
-      <button className="iconbtn" aria-label={t('Discard')} onClick={() => confirmSheet({ title: t('Discard workout?'), message: t('The sets you logged in this session will be lost.'), confirmText: t('Discard'), danger: true, onConfirm: () => { update(s => { s.active = null }); stopRest(); nav('/home') } })}><Icon name="xmark" /></button>
-      <div style={{ textAlign: 'center' }}><div style={{ fontWeight: 600 }}>{A.name}</div><div className="sub"><Elapsed start={A.start} /> · {t('{0} sets', done + '/' + total)}</div></div>
+      <button className="iconbtn" aria-label={t('Discard')} onClick={() => confirmSheet({ title: t('Discard workout?'), message: t('The sets you logged in this session will be lost.'), confirmText: t('Discard'), danger: true, onConfirm: () => { update(s => { s.active = null }); nav('/home') } })}><Icon name="xmark" /></button>
+      <div style={{ textAlign: 'center' }}><div style={{ fontWeight: 600 }}>{A.name}</div><div className="sub"><Elapsed start={A.start} pausedAt={A.pausedAt} pausedMs={A.pausedMs} /> · {A.pausedAt ? t('Paused') : t('{0} sets', done + '/' + total)}</div></div>
       <button className="iconbtn" style={{ color: 'var(--acc)' }} aria-label={t('Finish')} onClick={finishWorkout}><Icon name="check" /></button>
     </div>
     <div className="wprog"><i style={{ width: (total ? done / total * 100 : 0) + '%' }} /></div>
 
+    <div className="wacts">
+      {/* a timed set is being held right now: there is nothing to pause until it ends */}
+      <Button size="sm" variant={A.pausedAt ? 'primary' : 'plain'} icon={A.pausedAt ? 'play' : 'pause'} disabled={!!working} onClick={togglePause}>{A.pausedAt ? t('Resume') : t('Pause')}</Button>
+      <Button size="sm" icon="clock" disabled={!A.entries.length || unitDone || !nextUnit(A, cur)} onClick={later}>{t('Later')}</Button>
+      <Button size="sm" icon="reset" disabled={!canUndo(A)} onClick={undoLast}>{t('Undo')}</Button>
+    </div>
+
     {A.entries.length ? <>
-      <div className="muted small" style={{ marginBottom: 6 }}>{isSuperset ? t('Superset {0} / {1}', unitIdx + 1, units.length) : t('Exercise {0} / {1}', unitIdx + 1, units.length)}</div>
+      <div className="muted small" style={{ marginBottom: 6 }}>{isSuperset ? t('Superset {0} / {1}', unitIdx + 1, units.length) : t('Exercise {0} / {1}', unitIdx + 1, units.length)}{left > 0 && <> · <span className="accent">{t('{0} left for later', left)}</span></>}</div>
       {isSuperset ? (
         <div className="ss-card">
           <div className="ss-hd"><Icon name="link" />{t('Superset · do these back-to-back, rest after both')}</div>
@@ -262,14 +278,15 @@ function ActiveWorkout() {
 
     <div style={{ height: 12 }} />
     <div className="row">
-      <Button icon="chevronLeft" disabled={unitIdx <= 0} onClick={() => update(s => { s.active.cur = units[unitIdx - 1][0] })}>{t('Prev')}</Button>
-      <Button trailingIcon="chevronRight" disabled={unitIdx < 0 || unitIdx >= units.length - 1} onClick={() => update(s => { s.active.cur = units[unitIdx + 1][0] })}>{t('Next')}</Button>
+      <Button icon="chevronLeft" disabled={unitIdx <= 0} onClick={() => goTo(units[unitIdx - 1][0])}>{t('Prev')}</Button>
+      <Button trailingIcon="chevronRight" disabled={unitIdx < 0 || unitIdx >= units.length - 1} onClick={() => goTo(units[unitIdx + 1][0])}>{t('Next')}</Button>
     </div>
     <div style={{ height: 10 }} />
     <Button onClick={() => exercisePicker(ex => exConfigSheet(ex, null, cfg => update(s => {
       const full = { ...cfg, id: ex.id }
       const plan = nextPrescription(s, full, s.routines.find(r => r.id === s.active.routineId))
       s.active.entries.push({ id: ex.id, target: { ...cfg }, plan, sets: applyPrescription(buildSets(s, full), plan) })
+      stamp(s.active)
       s.active.cur = s.active.entries.length - 1
     }), null, S.routines.find(r => r.id === A.routineId)))} icon="plus">{t('Add exercise')}</Button>
     <div style={{ height: 10 }} />

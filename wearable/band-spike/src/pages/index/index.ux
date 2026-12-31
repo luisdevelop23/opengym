@@ -1,0 +1,167 @@
+<template>
+  <div class="page" @swipe="onSwipe">
+    <text class="title">openGym</text>
+    <text class="status" style="color: {{ online ? '#C2F75A' : '#FFC66D' }}">{{ status }}</text>
+    <text class="count">{{ big }}</text>
+    <text class="note">{{ note }}</text>
+    <div class="btn main" @click="onTap"><text class="main-text">+1 serie</text></div>
+    <div class="btn" @click="onRest"><text class="btn-text">Descanso 30 s</text></div>
+    <div class="btn exit" @click="leave"><text class="exit-text">Salir</text></div>
+  </div>
+</template>
+
+<script>
+import interconnect from '@system.interconnect'
+import storage from '@system.storage'
+import vibrator from '@system.vibrator'
+import router from '@system.router'
+import app from '@system.app'
+import { restore, fresh, tap, acked, startRest, restLeft, finishRest, enqueue, parse } from '../../common/link.js'
+
+const KEY = 'spike'
+
+export default {
+  private: {
+    online: false,
+    status: 'Buscando...',
+    big: '0',
+    note: ''
+  },
+
+  onInit() {
+    this.s = fresh()
+    this.ready = false
+    storage.get({
+      key: KEY,
+      success: text => this.begin(restore(text)),
+      fail: () => this.begin(fresh())
+    })
+  },
+
+  begin(state) {
+    this.s = state
+    this.ready = true
+    this.draw()
+    this.connect()
+    this.timer = setInterval(() => this.tick(), 500)
+  },
+
+  // Written before anything is sent: a set must survive the app being closed.
+  commit(state) {
+    this.s = state
+    storage.set({ key: KEY, value: JSON.stringify(state), fail: () => { this.note = 'Error al guardar' } })
+    this.draw()
+  },
+
+  connect() {
+    try {
+      this.conn = interconnect.instance()
+      this.conn.onopen = () => this.setOnline(true)
+      this.conn.onclose = () => this.setOnline(false)
+      this.conn.onerror = () => this.setOnline(false)
+      this.conn.onmessage = m => this.receive(m)
+      this.conn.getReadyState({
+        success: r => this.setOnline(!!r && r.status === 1),
+        fail: () => this.setOnline(false)
+      })
+    } catch (e) {
+      this.setOnline(false)
+    }
+  },
+
+  setOnline(on) {
+    this.online = on
+    this.status = on ? 'Conectada' : 'Sin teléfono'
+    if (on) this.flush()
+  },
+
+  send(message) {
+    if (!this.conn) return
+    this.conn.send({ data: message, fail: () => this.setOnline(false) })
+  },
+
+  // Everything unacknowledged goes again; the phone ignores ids it has already seen.
+  flush() {
+    this.lastFlush = Date.now()
+    this.s.outbox.slice(0, 10).forEach(e => this.send(e))
+  },
+
+  receive(raw) {
+    const m = parse(raw)
+    if (!m || !this.ready) return
+    if (!this.online) this.setOnline(true)
+    if (m.k === 'ack') this.commit(acked(this.s, m.id))
+    else if (m.k === 'ping') this.send({ v: 1, k: 'pong', id: m.id, count: this.s.count })
+    else if (m.k === 'buzz') this.buzz('short')
+    else if (m.k === 'rest') this.beginRest(m.sec)
+  },
+
+  buzz(mode) {
+    try { vibrator.vibrate({ mode }) } catch (e) { this.note = 'Sin vibración' }
+  },
+
+  onTap() {
+    if (!this.ready) return
+    this.commit(tap(this.s, Date.now()))
+    this.buzz('short')
+    this.flush()
+  },
+
+  onRest() { this.beginRest(30) },
+
+  beginRest(sec) {
+    if (!this.ready || !(sec > 0 && sec <= 600)) return
+    this.commit(startRest(this.s, sec, Date.now()))
+  },
+
+  tick() {
+    const now = Date.now()
+    const done = finishRest(this.s, now)
+    if (done) {
+      this.commit(done)
+      this.buzz('long')
+      this.flush()
+    } else if (this.s.restEndsAt) this.draw()
+    if (this.s.outbox.length && now - (this.lastFlush || 0) > 5000) this.flush()
+  },
+
+  draw() {
+    const left = restLeft(this.s, Date.now())
+    const big = left ? String(left) : String(this.s.count)
+    const note = left ? 'descansando' : this.s.outbox.length ? this.s.outbox.length + ' por enviar' : 'series'
+    if (big !== this.big) this.big = big
+    if (note !== this.note) this.note = note
+  },
+
+  // Tells the phone when the system hides or shows the app, to read next to rest_done.
+  onShow() { this.trace('show') },
+  onHide() { this.trace('hide') },
+  trace(what) {
+    if (!this.ready) return
+    this.commit(enqueue(this.s, what, {}, Date.now()))
+    this.flush()
+  },
+
+  onSwipe(e) { if (e && e.direction === 'right') this.leave() },
+  onBackPress() { this.leave(); return true },
+  leave() {
+    try { app.terminate() } catch (e) { router.back() }
+  },
+
+  onDestroy() { clearInterval(this.timer) }
+}
+</script>
+
+<style>
+.page { flex-direction: column; align-items: center; width: 212px; height: 520px; padding-top: 46px; background-color: #000000; }
+.title { height: 30px; font-size: 20px; font-weight: bold; color: #ffffff; }
+.status { height: 26px; font-size: 17px; }
+.count { height: 96px; font-size: 68px; font-weight: bold; color: #ffffff; }
+.note { height: 28px; font-size: 18px; color: #a1a5ad; }
+.btn { width: 180px; height: 58px; margin-top: 10px; border-radius: 18px; background-color: #202427; justify-content: center; align-items: center; }
+.main { height: 84px; background-color: #c2f75a; }
+.main-text { font-size: 26px; font-weight: bold; color: #152202; }
+.btn-text { font-size: 20px; color: #ffffff; }
+.exit { width: 120px; height: 50px; background-color: #3b2425; }
+.exit-text { font-size: 18px; color: #ffb1af; }
+</style>

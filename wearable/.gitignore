@@ -1,0 +1,19 @@
+# Signing keys and generated certificates never leave this machine
+signing/*
+!signing/.gitkeep
+band-spike/sign/
+
+# Xiaomi's SDK has no redistribution licence: see README.md for how to get it
+*.aar
+
+node_modules/
+band-spike/build/
+band-spike/dist/
+band/sign/
+band/build/
+band/dist/
+.temp_*/
+phone-spike/.gradle/
+phone-spike/**/build/
+phone-spike/local.properties
+phone-spike/app/src/main/assets/*.rpk

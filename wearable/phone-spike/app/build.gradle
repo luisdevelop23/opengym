@@ -1,0 +1,35 @@
+plugins { id 'com.android.application' }
+
+def signing = rootProject.file('../signing')
+def keys = new Properties()
+def keysFile = new File(signing, 'keystore.properties')
+if (keysFile.exists()) keysFile.withInputStream { keys.load(it) }
+
+android {
+    namespace 'ch.duartesantos.opengym.bandspike'
+    compileSdk 37
+    defaultConfig {
+        applicationId 'ch.duartesantos.opengym.bandspike'
+        minSdk 26
+        targetSdk 35
+        versionCode 6
+        versionName '0.1.5'
+    }
+    // Same key as the .rpk: Mi Fitness refuses to connect the two apps otherwise.
+    signingConfigs {
+        spike {
+            storeFile new File(signing, 'spike.p12')
+            storeType 'pkcs12'
+            storePassword keys['password']
+            keyAlias 'spike'
+            keyPassword keys['password']
+        }
+    }
+    buildTypes { debug { signingConfig signingConfigs.spike } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+
+dependencies {
+    implementation files('libs/xms-wearable-lib_1.4_release.aar')
+    testImplementation 'junit:junit:4.13.2'
+}

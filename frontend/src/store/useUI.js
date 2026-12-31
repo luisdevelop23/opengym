@@ -4,6 +4,7 @@ import { beep, vibrate } from '../lib/sound.js'
 import { api } from '../lib/api.js'
 import { t } from '../lib/i18n.js'
 import { useStore } from './useStore.js'
+import { beginRest, addRest, holdRest, releaseRest, restMs } from '../lib/session.js'
 
 // Fire-and-forget: lets the server push a "rest over" alert if this tab gets suspended
 // before the local timer completes. No-ops for guests / offline.
@@ -17,10 +18,12 @@ let workInt = null
 let workTick = null
 let workDone = null
 
+const onRest = fn => { if (useStore.getState().S.active) useStore.getState().update(s => { fn(s.active) }) }
+
 export const useUI = create((set, get) => ({
   sheets: [],          // { id, render:(close)=>JSX, kind:'sheet'|'center', locked }
   toastMsg: '',
-  timer: null,         // rest countdown between sets — { left, total, endsAt }
+  timer: null,         // rest countdown between sets — { left, total, held }, see followRest
   work: null,          // work countdown DURING a timed set (issue #16) — { left, total, endsAt, label }
 
   openSheet(render, { kind = 'sheet', locked = false } = {}) {
@@ -38,43 +41,12 @@ export const useUI = create((set, get) => ({
     toastTm = setTimeout(() => set({ toastMsg: '' }), 2200)
   },
 
-  startRest(sec) {
-    get().stopRest()
-    const endsAt = Date.now() + sec * 1000
-    set({ timer: { left: sec, total: sec, endsAt } })
-    pushRestTimer(sec)
-    timerTick = () => {
-      const tm = get().timer
-      if (!tm) return
-      const left = Math.max(0, Math.round((tm.endsAt - Date.now()) / 1000))
-      if (left === tm.left) return
-      const snd = useStore.getState().S.sound
-      if (left <= 0) {
-        beep(snd, 880, 0.15); beep(snd, 880, 0.15, 0.25); beep(snd, 1320, 0.4, 0.5)
-        vibrate([200, 100, 200]); get().toast(t('Rest over — next set!')); get().stopRest(); return
-      }
-      if (left <= 3) beep(snd, 660, 0.1)
-      set({ timer: { ...tm, left } })
-    }
-    timerInt = setInterval(timerTick, 1000)
-    document.addEventListener('visibilitychange', timerTick)
-  },
-  addRest(sec) {
-    const tm = get().timer
-    if (!tm) return
-    const left = tm.left + sec
-    // taking off more than is left means "I'm ready now" — same as skipping, and it keeps a
-    // negative duration out of both the progress bar and the server-side push schedule
-    if (left <= 0) { get().stopRest(); return }
-    set({ timer: { ...tm, left, total: tm.total + sec, endsAt: tm.endsAt + sec * 1000 } })
-    pushRestTimer(left)
-  },
-  stopRest() {
-    if (timerInt) clearInterval(timerInt); timerInt = null
-    if (timerTick) document.removeEventListener('visibilitychange', timerTick); timerTick = null
-    if (get().timer) cancelPushRestTimer()
-    set({ timer: null })
-  },
+  // The rest itself belongs to the workout (S.active.rest), so it survives a restart and is the
+  // same one on the wrist. These only change it; the countdown on screen follows.
+  startRest(sec) { onRest(A => beginRest(A, sec, Date.now())) },
+  addRest(sec) { if (get().timer) onRest(A => addRest(A, sec, Date.now())) },
+  toggleRest() { if (get().timer) onRest(A => releaseRest(A, Date.now()) || holdRest(A, Date.now())) },
+  stopRest() { if (get().timer) onRest(A => { A.rest = null }) },
 
   /* ---- work timer (issue #16) ----
      Times the set itself, not the recovery after it. Kept separate from the rest timer on
@@ -129,3 +101,44 @@ export const useUI = create((set, get) => ({
     set({ work: null })
   }
 }))
+
+/* ---- rest countdown ----
+   Mirrors S.active.rest into `timer`, whoever started, stretched or skipped it. */
+let restSeen = ''
+function followRest() {
+  const A = useStore.getState().S.active
+  const r = A && A.rest
+  const key = r ? [r.id, r.endsAt, r.left].join() : ''
+  if (key === restSeen) return
+  const first = !restSeen
+  restSeen = key
+  if (timerInt) clearInterval(timerInt); timerInt = null
+  if (timerTick) document.removeEventListener('visibilitychange', timerTick); timerTick = null
+  // A rest that ran out while the app was closed is old news: no bell for it.
+  if (!r || (first && r.left == null && r.endsAt < Date.now() - 5000)) {
+    if (useUI.getState().timer) cancelPushRestTimer()
+    useUI.setState({ timer: null })
+    return
+  }
+  const left = Math.round(restMs(A, Date.now()) / 1000)
+  useUI.setState({ timer: { left, total: r.total, held: r.left != null } })
+  if (r.left != null) { cancelPushRestTimer(); return }
+  pushRestTimer(left)
+  timerTick = () => {
+    const tm = useUI.getState().timer
+    if (!tm) return
+    const left = Math.max(0, Math.round((r.endsAt - Date.now()) / 1000))
+    if (left === tm.left) return
+    const snd = useStore.getState().S.sound
+    if (left <= 0) {
+      beep(snd, 880, 0.15); beep(snd, 880, 0.15, 0.25); beep(snd, 1320, 0.4, 0.5)
+      vibrate([200, 100, 200]); useUI.getState().toast(t('Rest over — next set!')); useUI.getState().stopRest(); return
+    }
+    if (left <= 3) beep(snd, 660, 0.1)
+    useUI.setState({ timer: { ...tm, left } })
+  }
+  timerInt = setInterval(timerTick, 1000)
+  document.addEventListener('visibilitychange', timerTick)
+}
+useStore.subscribe(followRest)
+followRest()

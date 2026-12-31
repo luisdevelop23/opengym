@@ -99,3 +99,6 @@ app/src/main/assets/public
 app/src/main/assets/capacitor.config.json
 app/src/main/assets/capacitor.plugins.json
 app/src/main/res/xml/config.xml
+
+# The wristband mini app is built from wearable/band and must be signed with the same key as the APK
+app/src/main/assets/band.rpk
