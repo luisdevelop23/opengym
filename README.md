@@ -48,6 +48,13 @@ No account on someone else's server, no subscription, no ads. Just `docker compo
 <br>
 
 <div align="center">
+<img src="assets/screenshots/band.png" alt="openGym on the band: current set, rest, routine, edit, options and summary" width="860">
+<br><sub><b>On your wrist</b> — openGym's own mini app for the Xiaomi Smart Band 11 · <a href="#every-screen">every screen</a></sub>
+</div>
+
+<br>
+
+<div align="center">
 <table>
 <tr>
 <td align="center"><img src="assets/screenshots/home.png" alt="Home" width="230"><br><sub><b>Home</b> — today's workout & weight</sub></td>
@@ -143,11 +150,6 @@ repository's.
 
 ## On your wrist (Xiaomi Smart Band 11)
 
-<div align="center">
-<img src="assets/screenshots/band.png" alt="openGym on the band: current set, rest, routine, edit, options and summary" width="860">
-<br><sub>The band's screens, drawn from the mini app's own layout</sub>
-</div>
-
 openGym installs its own mini app on the band. Start a workout on the phone and it opens there;
 from then on you can leave the phone alone.
 
@@ -156,7 +158,29 @@ from then on you can leave the phone alone.
 - **Equipment busy?** Leave the exercise for later. Undo, pause, finish and see the summary
 - **Out of range?** The band keeps every tap and hands them over when the phone is back, once each
 
-**Set it up**
+### Every screen
+
+<div align="center">
+<table>
+<tr>
+<td align="center" valign="top"><img src="assets/screenshots/band/wait.png" alt="Ready screen on the band" width="150"><br><sub><b>Ready</b><br>waiting for you to start on the phone</sub></td>
+<td align="center" valign="top"><img src="assets/screenshots/band/exercise.png" alt="Current set screen on the band" width="150"><br><sub><b>Current set</b><br>reps, weight and one big button</sub></td>
+<td align="center" valign="top"><img src="assets/screenshots/band/rest.png" alt="Rest screen on the band" width="150"><br><sub><b>Rest</b><br>countdown, +15 s, and what comes next</sub></td>
+<td align="center" valign="top"><img src="assets/screenshots/band/routine.png" alt="Routine screen on the band" width="150"><br><sub><b>Routine</b><br>what is done, current or for later</sub></td>
+<td align="center" valign="top"><img src="assets/screenshots/band/edit.png" alt="Edit screen on the band" width="150"><br><sub><b>Edit</b><br>reps, weight and rest</sub></td>
+</tr>
+<tr>
+<td align="center" valign="top"><img src="assets/screenshots/band/options.png" alt="Options screen on the band" width="150"><br><sub><b>Options</b><br>pause, undo, equipment busy, exit</sub></td>
+<td align="center" valign="top"><img src="assets/screenshots/band/paused.png" alt="Paused screen on the band" width="150"><br><sub><b>Paused</b><br>the clock stops until you resume</sub></td>
+<td align="center" valign="top"><img src="assets/screenshots/band/confirm.png" alt="Finish early screen on the band" width="150"><br><sub><b>Finish early</b><br>asks before leaving sets undone</sub></td>
+<td align="center" valign="top"><img src="assets/screenshots/band/done.png" alt="All done screen on the band" width="150"><br><sub><b>All done</b><br>every set logged, ready to save</sub></td>
+<td align="center" valign="top"><img src="assets/screenshots/band/summary.png" alt="Summary screen on the band" width="150"><br><sub><b>Summary</b><br>sets, time and total volume</sub></td>
+</tr>
+</table>
+<sub>Drawn from the mini app's own layout, with example data. In Spanish here; the band also speaks English.</sub>
+</div>
+
+### Set it up
 
 1. Build and install the Android app with the mini app inside: see [`wearable/README.md`](wearable/README.md) (in Spanish).
 2. In Mi Fitness, open *Profile → About* and tap the logo until it exports its log. The band only
@@ -166,7 +190,7 @@ from then on you can leave the phone alone.
 openGym takes only the key out of the log, encrypts it with Android's keystore and never sends it
 anywhere. Delete the log afterwards, and don't share it: it has the key in plain text.
 
-**Good to know**
+### Good to know
 
 - Android only. Tried on one Smart Band 11, from an Android 16 phone; other models are untested.
 - Keep openGym open on the phone while you train. If it is closed, the band still logs, but it
