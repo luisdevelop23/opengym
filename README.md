@@ -163,18 +163,18 @@ from then on you can leave the phone alone.
 <div align="center">
 <table>
 <tr>
-<td align="center" valign="top"><img src="assets/screenshots/band/wait.png" alt="Ready screen on the band" width="150"><br><sub><b>Ready</b><br>waiting for you to start on the phone</sub></td>
-<td align="center" valign="top"><img src="assets/screenshots/band/exercise.png" alt="Current set screen on the band" width="150"><br><sub><b>Current set</b><br>reps, weight and one big button</sub></td>
-<td align="center" valign="top"><img src="assets/screenshots/band/rest.png" alt="Rest screen on the band" width="150"><br><sub><b>Rest</b><br>countdown, +15 s, and what comes next</sub></td>
-<td align="center" valign="top"><img src="assets/screenshots/band/routine.png" alt="Routine screen on the band" width="150"><br><sub><b>Routine</b><br>what is done, current or for later</sub></td>
-<td align="center" valign="top"><img src="assets/screenshots/band/edit.png" alt="Edit screen on the band" width="150"><br><sub><b>Edit</b><br>reps, weight and rest</sub></td>
+<td align="center" valign="top" width="20%"><img src="assets/screenshots/band/wait.png" alt="Ready screen on the band" width="140"><br><sub><b>Ready</b><br>waiting for you to start on the phone</sub></td>
+<td align="center" valign="top" width="20%"><img src="assets/screenshots/band/exercise.png" alt="Current set screen on the band" width="140"><br><sub><b>Current set</b><br>reps, weight and one big button</sub></td>
+<td align="center" valign="top" width="20%"><img src="assets/screenshots/band/rest.png" alt="Rest screen on the band" width="140"><br><sub><b>Rest</b><br>countdown, +15 s, and what comes next</sub></td>
+<td align="center" valign="top" width="20%"><img src="assets/screenshots/band/routine.png" alt="Routine screen on the band" width="140"><br><sub><b>Routine</b><br>what is done, current or for later</sub></td>
+<td align="center" valign="top" width="20%"><img src="assets/screenshots/band/edit.png" alt="Edit screen on the band" width="140"><br><sub><b>Edit</b><br>reps, weight and rest</sub></td>
 </tr>
 <tr>
-<td align="center" valign="top"><img src="assets/screenshots/band/options.png" alt="Options screen on the band" width="150"><br><sub><b>Options</b><br>pause, undo, equipment busy, exit</sub></td>
-<td align="center" valign="top"><img src="assets/screenshots/band/paused.png" alt="Paused screen on the band" width="150"><br><sub><b>Paused</b><br>the clock stops until you resume</sub></td>
-<td align="center" valign="top"><img src="assets/screenshots/band/confirm.png" alt="Finish early screen on the band" width="150"><br><sub><b>Finish early</b><br>asks before leaving sets undone</sub></td>
-<td align="center" valign="top"><img src="assets/screenshots/band/done.png" alt="All done screen on the band" width="150"><br><sub><b>All done</b><br>every set logged, ready to save</sub></td>
-<td align="center" valign="top"><img src="assets/screenshots/band/summary.png" alt="Summary screen on the band" width="150"><br><sub><b>Summary</b><br>sets, time and total volume</sub></td>
+<td align="center" valign="top" width="20%"><img src="assets/screenshots/band/options.png" alt="Options screen on the band" width="140"><br><sub><b>Options</b><br>pause, undo, equipment busy, exit</sub></td>
+<td align="center" valign="top" width="20%"><img src="assets/screenshots/band/paused.png" alt="Paused screen on the band" width="140"><br><sub><b>Paused</b><br>the clock stops until you resume</sub></td>
+<td align="center" valign="top" width="20%"><img src="assets/screenshots/band/confirm.png" alt="Finish early screen on the band" width="140"><br><sub><b>Finish early</b><br>asks before leaving sets undone</sub></td>
+<td align="center" valign="top" width="20%"><img src="assets/screenshots/band/done.png" alt="All done screen on the band" width="140"><br><sub><b>All done</b><br>every set logged, ready to save</sub></td>
+<td align="center" valign="top" width="20%"><img src="assets/screenshots/band/summary.png" alt="Summary screen on the band" width="140"><br><sub><b>Summary</b><br>sets, time and total volume</sub></td>
 </tr>
 </table>
 <sub>Drawn from the mini app's own layout, with example data. In Spanish here; the band also speaks English.</sub>
