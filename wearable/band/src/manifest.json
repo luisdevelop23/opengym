@@ -1,0 +1,22 @@
+{
+  "package": "ch.duartesantos.opengym",
+  "name": "openGym",
+  "versionName": "1.0.5",
+  "versionCode": 6,
+  "minAPILevel": 1,
+  "icon": "/common/icon.png",
+  "deviceTypeList": ["band", "watch"],
+  "features": [
+    { "name": "system.interconnect" },
+    { "name": "system.storage" },
+    { "name": "system.vibrator" },
+    { "name": "system.router" },
+    { "name": "system.app" }
+  ],
+  "config": { "logLevel": "warn", "designWidth": 212 },
+  "router": {
+    "entry": "pages/index",
+    "pages": { "pages/index": { "component": "index" } }
+  },
+  "display": { "backgroundColor": "#000000" }
+}

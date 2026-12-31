@@ -1,0 +1,13 @@
+{
+  "name": "opengym-band",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "shared": "node scripts/shared.mjs",
+    "build": "node scripts/shared.mjs && node scripts/build.mjs",
+    "test": "node scripts/shared.mjs && node --test --test-force-exit test/*.test.mjs"
+  },
+  "devDependencies": {
+    "aiot-toolkit": "2.0.5"
+  }
+}

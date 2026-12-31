@@ -1,0 +1,446 @@
+<template>
+  <div class="page" onswipe="onSwipe">
+    <text class="top" style="color: {{ v.unsent ? '#FFC66D' : '#A1A5AD' }}">{{ v.unsent || clock }}</text>
+    <text class="oops" if="{{ oops }}">{{ oops }}</text>
+
+    <div class="screen" if="{{ v.screen === 'exercise' }}">
+      <div class="head">
+        <div class="icon" onclick="go('routine')"><image class="glyph" src="/common/list.png"></image></div>
+        <text class="head-count">{{ v.count }}</text>
+        <div class="icon" onclick="go('options')"><image class="glyph" src="/common/more.png"></image></div>
+      </div>
+      <text class="dim">{{ v.line }}</text>
+      <text class="{{ v.size }}">{{ v.title }}</text>
+      <text class="dim">{{ v.set }}</text>
+      <div class="bars"><div class="bar" for="{{ v.bars }}" tid="k" style="background-color: {{ $item.c }}"></div></div>
+      <div class="row" if="{{ !v.plain }}" onclick="edit">
+        <div class="metric"><text class="big">{{ v.reps }}</text><text class="dim">{{ v.repsL }}</text></div>
+        <div class="metric right"><text class="big">{{ v.kg }}</text><text class="dim">{{ v.kgL }}</text></div>
+      </div>
+      <div class="metric wide" if="{{ v.plain }}"><text class="big small">{{ v.label }}</text></div>
+      <text class="dim">{{ v.rest }}</text>
+      <div class="fill"></div>
+      <div class="btn main" onclick="complete"><text class="main-text">{{ v.go }}</text></div>
+      <div class="btn" onclick="defer"><text class="btn-text">{{ note || v.defer }}</text></div>
+    </div>
+
+    <div class="screen" if="{{ v.screen === 'rest' }}">
+      <div class="head">
+        <div class="icon" onclick="go('routine')"><image class="glyph" src="/common/list.png"></image></div>
+        <text class="head-count">{{ v.count }}</text>
+        <div class="icon" onclick="go('options')"><image class="glyph" src="/common/more.png"></image></div>
+      </div>
+      <stack class="ring">
+        <progress class="arc" type="arc" percent="{{ v.ring }}"></progress>
+        <div class="ring-in">
+          <text class="time">{{ v.time }}</text>
+          <text class="dim-c">{{ v.timeL }}</text>
+        </div>
+      </stack>
+      <div class="row">
+        <div class="btn half" onclick="stretch"><text class="btn-text">{{ v.more }}</text></div>
+        <div class="btn half right" onclick="hold"><text class="btn-text">{{ v.hold }}</text></div>
+      </div>
+      <div class="next" onclick="edit">
+        <text class="dim">{{ v.nextL }}</text>
+        <text class="next-title">{{ v.title }}</text>
+        <text class="dim">{{ v.sub }}</text>
+      </div>
+      <div class="fill"></div>
+      <div class="btn main" onclick="skip"><text class="main-text">{{ v.go }}</text></div>
+    </div>
+
+    <div class="screen" if="{{ v.screen === 'routine' }}">
+      <div class="back" onclick="back">
+        <image class="glyph" src="/common/back.png"></image>
+        <text class="back-text">{{ v.head }}</text>
+        <text class="back-side">{{ v.count }}</text>
+      </div>
+      <list class="list">
+        <list-item type="ex" class="item-out" for="{{ v.items }}" tid="k">
+          <div class="item" style="background-color: {{ $item.bg }}" onclick="pick($item.k, $item.full)">
+            <text class="item-name">{{ $item.name }}</text>
+            <div class="item-line">
+              <text class="item-sets">{{ $item.sets }}</text>
+              <text class="item-tag" style="color: {{ $item.c }}">{{ $item.tag }}</text>
+            </div>
+          </div>
+        </list-item>
+        <list-item type="end" class="list-end"><text class="dim"> </text></list-item>
+      </list>
+    </div>
+
+    <div class="screen" if="{{ v.screen === 'edit' }}">
+      <div class="back" onclick="back">
+        <image class="glyph" src="/common/back.png"></image>
+        <text class="back-text">{{ v.head }}</text>
+      </div>
+      <text class="dim one">{{ v.title }}</text>
+      <div class="value">
+        <text class="dim">{{ v.repsL }}</text>
+        <div class="value-row">
+          <div class="step" onclick="change('r', -1)"><image class="glyph" src="/common/minus.png"></image></div>
+          <text class="value-text">{{ v.reps }}</text>
+          <div class="step" onclick="change('r', 1)"><image class="glyph" src="/common/plus.png"></image></div>
+        </div>
+      </div>
+      <div class="value">
+        <text class="dim">{{ v.kgL }}</text>
+        <div class="value-row">
+          <div class="step" onclick="change('w', -1)"><image class="glyph" src="/common/minus.png"></image></div>
+          <text class="value-text">{{ v.kg }}</text>
+          <div class="step" onclick="change('w', 1)"><image class="glyph" src="/common/plus.png"></image></div>
+        </div>
+      </div>
+      <div class="value">
+        <text class="dim">{{ v.restL }}</text>
+        <div class="value-row">
+          <div class="step" onclick="change('rest', -15)"><image class="glyph" src="/common/minus.png"></image></div>
+          <text class="value-text">{{ v.rest }}</text>
+          <div class="step" onclick="change('rest', 15)"><image class="glyph" src="/common/plus.png"></image></div>
+        </div>
+      </div>
+      <div class="fill"></div>
+      <div class="btn main" onclick="save"><text class="main-text">{{ v.save }}</text></div>
+    </div>
+
+    <div class="screen broad" if="{{ v.screen === 'options' }}">
+      <div class="back" onclick="back">
+        <image class="glyph" src="/common/back.png"></image>
+        <text class="back-text">{{ v.head }}</text>
+        <text class="back-side">{{ v.sub }}</text>
+      </div>
+      <list class="list options">
+        <list-item type="o0" class="opt-out"><div class="opt" onclick="pauseAll"><text class="opt-text">{{ v.pause }}</text></div></list-item>
+        <list-item type="o1" class="opt-out"><div class="opt" onclick="defer"><text class="opt-text">{{ note || v.defer }}</text></div></list-item>
+        <list-item type="o2" class="opt-out"><div class="opt" onclick="undo"><text class="opt-text" style="color: {{ v.canUndo ? '#FFFFFF' : '#6B7075' }}">{{ v.undo }}</text></div></list-item>
+        <list-item type="o3" class="opt-out"><div class="opt" onclick="leave"><text class="opt-text">{{ v.leave }}</text></div></list-item>
+        <list-item type="o4" class="opt-out"><div class="opt" onclick="vibration"><text class="opt-text">{{ v.vib }}</text></div></list-item>
+        <list-item type="o5" class="opt-out"><div class="opt danger" onclick="go('confirm')"><text class="opt-text red">{{ v.end }}</text></div></list-item>
+        <list-item type="end" class="list-end"><text class="dim"> </text></list-item>
+      </list>
+    </div>
+
+    <div class="screen" if="{{ v.screen === 'confirm' }}">
+      <text class="head-only">{{ v.head }}</text>
+      <div class="fill"></div>
+      <text class="title mid">{{ v.title }}</text>
+      <text class="para">{{ v.sub }}</text>
+      <div class="fill"></div>
+      <div class="btn main" onclick="back"><text class="main-text">{{ v.keep }}</text></div>
+      <div class="btn danger" onclick="finish"><text class="danger-text">{{ v.end }}</text></div>
+    </div>
+
+    <div class="screen" if="{{ v.screen === 'paused' }}">
+      <text class="head-only">{{ v.head }}</text>
+      <div class="fill"></div>
+      <text class="time amber">{{ v.time }}</text>
+      <text class="title s mid">{{ v.title }}</text>
+      <text class="para">{{ v.sub }}</text>
+      <div class="fill"></div>
+      <div class="btn main" onclick="resumeAll"><text class="main-text">{{ v.go }}</text></div>
+      <div class="btn danger" onclick="go('confirm')"><text class="danger-text">{{ v.end }}</text></div>
+      <div class="btn" onclick="leave"><text class="btn-text">{{ v.leave }}</text></div>
+    </div>
+
+    <div class="screen" if="{{ v.screen === 'ready' }}">
+      <text class="head-only">{{ v.head }}</text>
+      <div class="fill"></div>
+      <div class="seal"><image class="seal-img" src="/common/check.png"></image></div>
+      <text class="title mid">{{ v.title }}</text>
+      <text class="para">{{ v.sub }}</text>
+      <div class="fill"></div>
+      <div class="btn main" onclick="finish"><text class="main-text">{{ v.end }}</text></div>
+      <div class="btn" onclick="go('routine')"><text class="btn-text">{{ v.see }}</text></div>
+      <div class="btn" onclick="leave"><text class="btn-text">{{ v.leave }}</text></div>
+    </div>
+
+    <div class="screen" if="{{ v.screen === 'summary' }}">
+      <text class="head-only">{{ v.head }}</text>
+      <div class="seal"><image class="seal-img" src="/common/check.png"></image></div>
+      <text class="title s mid">{{ v.title }}</text>
+      <text class="dim-c wide-c">{{ v.name }}</text>
+      <div class="row">
+        <div class="metric"><text class="big small">{{ v.sets }}</text><text class="dim">{{ v.setsL }}</text></div>
+        <div class="metric right"><text class="big small">{{ v.time }}</text><text class="dim">{{ v.timeL }}</text></div>
+      </div>
+      <div class="next"><text class="dim">{{ v.volL }}</text><text class="next-title">{{ v.vol }}</text></div>
+      <div class="fill"></div>
+      <text class="state" style="color: {{ v.sent ? '#C2F75A' : '#FFC66D' }}">{{ v.state }}</text>
+      <div class="btn main" onclick="dismiss"><text class="main-text">{{ v.ok }}</text></div>
+    </div>
+
+    <div class="screen" if="{{ v.screen === 'wait' }}">
+      <text class="head-only">{{ v.head }}</text>
+      <div class="fill"></div>
+      <image class="logo" src="/common/icon.png"></image>
+      <text class="title s mid">{{ v.title }}</text>
+      <text class="para">{{ v.sub }}</text>
+      <div class="fill"></div>
+      <div class="btn" onclick="leave"><text class="btn-text">{{ v.leave }}</text></div>
+    </div>
+  </div>
+</template>
+
+<script>
+import interconnect from '@system.interconnect'
+import storage from '@system.storage'
+import vibrator from '@system.vibrator'
+import router from '@system.router'
+import app from '@system.app'
+import { restore, tap, receive, hi, parse, restTick, dismissEnd, undoKey, todo } from '../../common/state.js'
+import { home, look, weightStep, BLANK } from '../../common/view.js'
+import { tr } from '../../common/strings.js'
+
+const KEY = 'opengym'
+
+export default {
+  private: { v: BLANK, clock: 'openGym', note: '', oops: '' },
+
+  onInit() {
+    this.over = null        // screen laid over the workout: routine, edit, options, confirm
+    this.draft = null
+    this.early = []         // messages that came before the memory was read
+    const boot = Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
+    storage.get({
+      key: KEY,
+      success: text => this.safe(() => this.begin(restore(text, boot))),
+      fail: () => this.safe(() => this.begin(restore('', boot)))
+    })
+    this.connect()
+  },
+
+  begin(st) {
+    this.st = st
+    this.saved = ''
+    this.commit()
+    this.early.forEach(m => this.receive(m))
+    this.early = null
+    this.timer = setInterval(() => this.safe(() => this.tick()), 500)
+  },
+
+  // The band shows nothing at all when the code breaks: say what it was instead.
+  safe(fn) {
+    try { fn() } catch (e) { this.oops = 'Error: ' + ((e && e.message) || e) }
+  },
+
+  // Written before anything is sent: a set has to survive the app being closed.
+  commit() {
+    const text = JSON.stringify(this.st)
+    if (text !== this.saved) {
+      this.saved = text
+      storage.set({ key: KEY, value: text })
+    }
+    this.draw()
+  },
+
+  draw() {
+    const now = Date.now()
+    const base = home(this.st, now)
+    if (base === 'wait' || base === 'summary' || (base === 'paused' && this.over !== 'confirm')) this.over = null
+    const next = look(this.st, this.over || base, this.draft, now)
+    const d = new Date(now)
+    const clock = d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2)
+    if (clock !== this.clock) this.clock = clock
+    if (next.screen !== this.v.screen || !this.seen) this.v = next
+    else Object.keys(next).forEach(k => {
+      const s = JSON.stringify(next[k])
+      if (s !== this.seen[k]) this.v[k] = next[k]
+    })
+    this.seen = {}
+    Object.keys(next).forEach(k => { this.seen[k] = JSON.stringify(next[k]) })
+  },
+
+  tick() {
+    const end = restTick(this.st, Date.now())
+    if (end === 'buzz') this.buzz('long')
+    if (end) this.commit()
+    else this.draw()
+  },
+
+  /* ---- the phone ---- */
+  connect() {
+    try {
+      this.conn = interconnect.instance()
+      this.conn.onopen = () => { this.online = true }
+      this.conn.onclose = () => { this.online = false }
+      this.conn.onerror = () => { this.online = false }
+      this.conn.onmessage = m => this.safe(() => this.receive(m))
+    } catch (e) { /* the workout goes on without it */ }
+  },
+  receive(raw) {
+    if (!this.st) { this.early.push(raw); return }
+    const m = parse(raw)
+    if (!m) return
+    this.online = true
+    const { buzz } = receive(this.st, m, Date.now())
+    if (buzz) this.buzz('long')
+    this.commit()
+    this.say()
+  },
+  // The phone comes by every few seconds. If it is here right now, it hears of a tap at once.
+  say() {
+    if (!this.conn || !this.online) return
+    this.conn.send({ data: hi(this.st, Date.now()), fail: () => { this.online = false } })
+  },
+  buzz(mode) {
+    if (!this.st.vib) return
+    try { vibrator.vibrate({ mode }) } catch (e) { /* no motor, no notice */ }
+  },
+
+  /* ---- taps ---- */
+  tap(type, data) {
+    const ok = tap(this.st, type, data || {}, Date.now())
+    if (ok) {
+      this.note = ''
+      this.commit()
+      this.say()
+    }
+    return ok
+  },
+  complete() {
+    const at = todo(this.st.A)
+    if (!at) return
+    this.buzz('short')
+    this.tap('log', { k: at.set.k })
+  },
+  defer() {
+    const at = todo(this.st.A)
+    if (at && this.tap('defer', { e: at.entry.k })) this.back()
+    else this.note = tr(this.st.lang, 'only')
+  },
+  stretch() { this.tap('radd', { sec: 15 }) },
+  hold() { this.tap(this.st.A.rest && this.st.A.rest.left != null ? 'rgo' : 'rhold') },
+  skip() { this.tap('rskip') },
+  pick(k, full) {
+    if (full) return
+    this.over = null
+    if (!this.tap('sel', { e: k })) this.draw()
+  },
+  undo() {
+    const k = undoKey(this.st.A)
+    if (k == null) return
+    this.over = null
+    this.tap('undo', { k })
+  },
+  pauseAll() { this.over = null; this.tap('pause') },
+  resumeAll() { this.tap('resume') },
+  finish() { this.over = null; this.buzz('long'); this.tap('finish') },
+  dismiss() { dismissEnd(this.st); this.commit(); this.leave() },
+  vibration() { this.st.vib = !this.st.vib; this.commit(); this.buzz('short') },
+
+  /* ---- editing ---- */
+  edit() {
+    const at = todo(this.st.A)
+    if (!at || at.set.label) return
+    this.draft = { k: at.set.k, name: at.entry.name, r: at.set.r, w: at.set.w, rest: this.st.A.restSec || 0 }
+    this.go('edit')
+  },
+  change(what, by) {
+    const d = this.draft
+    if (what === 'r') d.r = Math.max(0, Math.min(999, d.r + by))
+    else if (what === 'rest') d.rest = Math.max(0, Math.min(900, d.rest + by))
+    else {
+      const unit = this.st.A.unit
+      d.w = Math.max(0, Math.round((d.w + by * weightStep(by < 0 ? d.w - 0.01 : d.w, unit)) * 100) / 100)
+    }
+    this.draw()
+  },
+  save() {
+    const d = this.draft
+    this.over = null
+    if (!this.tap('edit', { k: d.k, r: d.r, w: d.w, rest: d.rest })) this.draw()
+  },
+
+  /* ---- moving around ---- */
+  go(screen) { this.note = ''; this.over = screen; this.draw() },
+  back() { this.note = ''; this.over = null; this.draw() },
+  onSwipe(e) { if (e && e.direction === 'right') this.onBackPress() },
+  onBackPress() {
+    if (this.over) this.back()
+    else this.leave()
+    return true
+  },
+  leave() { try { app.terminate() } catch (e) { router.back() } },
+  onShow() { if (this.st) this.safe(() => this.tick()) },
+  onDestroy() { clearInterval(this.timer) }
+}
+</script>
+
+<style>
+/* The screen is a pill: its ends are half circles, so nothing small goes near a corner. */
+.page { flex-direction: column; align-items: center; width: 212px; height: 520px; padding: 14px 4px 22px 4px; background-color: #000000; }
+.oops { width: 192px; font-size: 16px; color: #ffb1af; }
+.top { width: 192px; height: 20px; margin-bottom: 6px; font-size: 16px; text-align: center; }
+.screen { flex-direction: column; width: 192px; height: 458px; }
+.broad { width: 204px; align-items: center; }
+.fill { flex-grow: 1; width: 192px; }
+.row { flex-direction: row; width: 192px; margin-top: 8px; }
+
+.head { flex-direction: row; align-items: center; justify-content: space-between; width: 192px; height: 56px; margin-bottom: 4px; }
+.head-count { width: 46px; font-size: 16px; font-weight: bold; color: #ffffff; text-align: center; }
+.back { flex-direction: row; align-items: center; width: 192px; height: 56px; padding: 0px 14px 0px 14px; border-radius: 28px; background-color: #202427; }
+.back-text { width: 88px; margin-left: 6px; lines: 1; text-overflow: ellipsis; font-size: 20px; font-weight: bold; color: #ffffff; }
+.back-side { width: 40px; font-size: 14px; color: #a1a5ad; text-align: right; }
+.head-only { width: 192px; height: 44px; padding-top: 10px; font-size: 20px; font-weight: bold; color: #ffffff; text-align: center; lines: 1; text-overflow: ellipsis; }
+.icon { width: 72px; height: 56px; border-radius: 22px; background-color: #202427; justify-content: center; align-items: center; }
+.glyph { width: 30px; height: 30px; }
+
+.title { width: 192px; font-size: 27px; font-weight: bold; color: #ffffff; lines: 2; text-overflow: ellipsis; }
+.s { font-size: 23px; }
+.xs { font-size: 19px; }
+.mid { text-align: center; }
+.para { width: 192px; margin-top: 8px; font-size: 17px; color: #a1a5ad; text-align: center; }
+.dim { font-size: 16px; color: #a1a5ad; }
+.dim-c { font-size: 16px; color: #a1a5ad; text-align: center; }
+.wide-c { width: 192px; lines: 1; text-overflow: ellipsis; }
+.one { width: 192px; margin-top: 4px; lines: 1; text-overflow: ellipsis; }
+
+.bars { flex-direction: row; width: 192px; height: 8px; margin-top: 6px; }
+.bar { flex-grow: 1; height: 8px; margin-right: 4px; border-radius: 4px; }
+.metric { flex-direction: column; justify-content: center; width: 92px; height: 78px; padding-left: 12px; border-radius: 16px; background-color: #171b1d; }
+.right { margin-left: 8px; }
+.wide { width: 192px; margin-top: 8px; }
+.big { font-size: 32px; font-weight: bold; color: #ffffff; }
+.small { font-size: 25px; }
+
+.btn { width: 192px; height: 50px; margin-top: 8px; border-radius: 17px; background-color: #202427; justify-content: center; align-items: center; }
+.half { width: 92px; margin-top: 0px; }
+.main { height: 60px; background-color: #c2f75a; }
+.btn-text { font-size: 18px; color: #ffffff; text-align: center; }
+.main-text { font-size: 20px; font-weight: bold; color: #152202; text-align: center; }
+.danger-text { font-size: 18px; color: #ffb1af; text-align: center; }
+
+.ring { width: 140px; height: 140px; margin-left: 26px; }
+.arc { width: 140px; height: 140px; color: #c2f75a; background-color: #20282a; stroke-width: 9px; start-angle: 0deg; total-angle: 360deg; center-x: 70px; center-y: 70px; radius: 64px; }
+.ring-in { flex-direction: column; width: 140px; height: 140px; justify-content: center; align-items: center; }
+.time { font-size: 40px; font-weight: bold; color: #ffffff; text-align: center; }
+.amber { width: 192px; color: #ffc66d; }
+.next { flex-direction: column; width: 192px; margin-top: 8px; padding: 8px 12px 8px 12px; border-radius: 16px; background-color: #151a1c; }
+.next-title { width: 168px; font-size: 18px; font-weight: bold; color: #ffffff; lines: 2; text-overflow: ellipsis; }
+
+.list { flex-direction: column; width: 192px; height: 394px; margin-top: 8px; }
+.options { width: 204px; }
+.opt-out { width: 204px; padding-bottom: 8px; }
+.opt { width: 204px; height: 68px; border-radius: 22px; background-color: #202427; justify-content: center; align-items: center; }
+.opt-text { width: 188px; lines: 2; font-size: 20px; color: #ffffff; text-align: center; }
+.red { color: #ffb1af; }
+.danger { background-color: #3b2425; }
+.item-out { width: 192px; padding-bottom: 7px; }
+.item { flex-direction: column; justify-content: center; width: 192px; min-height: 66px; padding: 8px 12px 8px 12px; border-radius: 16px; }
+.item-name { width: 168px; font-size: 18px; font-weight: bold; color: #ffffff; lines: 2; text-overflow: ellipsis; }
+.item-line { flex-direction: row; justify-content: space-between; width: 168px; margin-top: 3px; }
+.item-sets { font-size: 15px; color: #a7abb1; }
+.item-tag { font-size: 15px; }
+.list-end { width: 192px; height: 44px; }
+
+.value { flex-direction: column; width: 192px; height: 94px; margin-top: 7px; padding: 7px 8px 7px 8px; border-radius: 16px; background-color: #171b1d; }
+.value-row { flex-direction: row; align-items: center; justify-content: space-between; width: 176px; height: 56px; }
+.value-text { font-size: 28px; font-weight: bold; color: #ffffff; text-align: center; }
+.step { width: 54px; height: 50px; border-radius: 15px; background-color: #2a3034; justify-content: center; align-items: center; }
+
+.seal { width: 76px; height: 76px; margin-top: 6px; margin-left: 58px; margin-bottom: 8px; border-radius: 38px; background-color: #26391c; justify-content: center; align-items: center; }
+.seal-img { width: 42px; height: 42px; }
+.logo { width: 72px; height: 72px; margin-left: 60px; margin-bottom: 14px; }
+.state { width: 192px; font-size: 16px; text-align: center; }
+</style>
