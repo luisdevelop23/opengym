@@ -5,7 +5,7 @@ import { create } from 'zustand'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { MOBILE } from './mobile.js'
-import { t } from './i18n.js'
+import { t, onLang } from './i18n.js'
 import { bandView, revOf, helloMsg, snapMsg, parseBand, isNews, hearBand, pollMs } from './band.js'
 import { stamp } from './session.js'
 import { showFinished } from '../sheets.jsx'
@@ -38,6 +38,7 @@ export async function initBand() {
   Band.addListener('link', linked)
   Band.addListener('progress', p => useBand.setState({ percent: p.percent }))
   useStore.subscribe(follow)
+  onLang(() => { if (running) plan(true) })
   document.addEventListener('visibilitychange', () => { if (running) plan(); else follow() })
   follow()
 }

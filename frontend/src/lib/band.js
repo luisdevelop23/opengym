@@ -14,6 +14,7 @@
 // now  the sender's clock, to translate times between the two
 import { modeOf, setLabel, setsDone, workoutMs } from './history.js'
 import { exOr } from './exercises.js'
+import { nameFor } from './i18n.js'
 import { applyTap, stamp } from './session.js'
 import { finishActive, addLateSet } from './finish.js'
 
@@ -32,7 +33,7 @@ export function bandView(S, now) {
       ents: A.entries.map(e => {
         const cfg = { ...(e.target || {}), id: e.id }
         const reps = modeOf(cfg) === 'reps'
-        const o = { k: e.k, id: e.id, n: short(exOr(e.id).n), s: e.sets.map(s => reps
+        const o = { k: e.k, id: e.id, n: short(nameFor(exOr(e.id))), s: e.sets.map(s => reps
           ? [s.k, s.w || 0, s.r || 0, s.done ? 1 : 0]
           : [s.k, 0, 0, s.done ? 1 : 0, setLabel(e.id, s, cfg)]) }
         if (e.sg) o.sg = e.sg

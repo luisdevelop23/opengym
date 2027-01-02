@@ -19,10 +19,15 @@ const DATE_LOCALES = {
 
 const localePacks = import.meta.glob('../locales/*.js')
 const instrPacks = import.meta.glob('../instr/*.js')
+// Exercise names, keyed by exercise id (src/names/<lang>.js). The id is the key everything
+// stores — routines, history, weights — so a translated name shows up everywhere at once.
+// Languages without a pack keep the dataset's English names.
+const namePacks = import.meta.glob('../names/*.js')
 
 let lang = 'en'
 let dict = {}
 let instr = null            // { exId: [steps] } for the current language, null = English
+let names = null            // { exId: name } for the current language, null = English
 let version = 0
 const subs = new Set()
 const notify = () => { version++; subs.forEach(f => f()) }
@@ -38,6 +43,13 @@ export function t(s, ...args) {
 }
 // Instructions for an exercise in the current language (English steps as fallback).
 export const instrFor = ex => (instr && instr[ex.id]) || ex.st || []
+// Display name of an exercise in the current language. Custom exercises (and ids the pack
+// does not know) keep the name they were saved with.
+export const nameFor = ex => (ex && names && !ex.custom && names[ex.id]) || (ex && ex.n) || ''
+// Lower-case, accents stripped: "Tríceps" and "triceps" search the same.
+export const fold = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+// Does a search (already folded) hit this exercise, in the current language or in English?
+export const matchesName = (ex, q) => !q || fold(nameFor(ex)).includes(q) || fold(ex.n).includes(q)
 
 export async function setLang(l) {
   if (!LANGS[l]) l = 'en'
@@ -47,10 +59,17 @@ export async function setLang(l) {
     dict = l === 'en' ? {} : (await localePacks['../locales/' + l + '.js']()).default
     instr = l === 'en' || !INSTR_LANGS.includes(l) ? null : (await instrPacks['../instr/' + l + '.js']()).default
   } catch (e) { dict = {}; instr = null }
+  try {
+    const p = namePacks['../names/' + l + '.js']
+    names = l === 'en' || !p ? null : (await p()).default
+  } catch (e) { names = null }
   notify()
 }
 
+// Subscribe outside React (e.g. band sync refreshing exercise names once the pack loads).
+export const onLang = fn => { subs.add(fn); return () => subs.delete(fn) }
+
 // Re-renders the subscribing component (and its children) whenever the language changes.
 export function useLang() {
-  return useSyncExternalStore(fn => { subs.add(fn); return () => subs.delete(fn) }, () => version)
+  return useSyncExternalStore(onLang, () => version)
 }
